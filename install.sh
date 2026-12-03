@@ -235,7 +235,7 @@ reject_mainline_ipu6_stack()
     local device=""
     local driver=""
 
-    device="$(lspci -Dn 2>/dev/null | awk '$2 == "8086:8a19" { print $1; exit }' || true)"
+    device="$(lspci -Dn 2>/dev/null | awk '$3 == "8086:8a19" { print $1; exit }' || true)"
     if [[ -n "$device" && -L "/sys/bus/pci/devices/$device/driver" ]]; then
         driver="$(basename "$(readlink -f "/sys/bus/pci/devices/$device/driver")")"
     fi
