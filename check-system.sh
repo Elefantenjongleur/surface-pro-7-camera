@@ -49,7 +49,7 @@ fail()
 }
 
 echo "============================================================"
-echo " Surface Pro 7 Camera – System Check"
+echo " Surface Pro 7 Camera – LEGACY System Check"
 echo "============================================================"
 echo
 
@@ -112,6 +112,12 @@ fi
 
 KERNEL="$(uname -r)"
 echo "Kernel:       $KERNEL"
+
+# This checker describes the former out-of-tree intel_ipu4p stack.
+# The legacy installer blacklists ipu_bridge, a required intel_ipu6 dependency.
+if [[ "$KERNEL" == 7.4.* || -d /sys/module/intel_ipu6 ]]; then
+    fail "New in-tree intel_ipu6/IPU4P stack detected; this legacy installer is incompatible (not overridable). Use surface-kit/kernel instead."
+fi
 
 if [ "$KERNEL" = "$EXPECTED_KERNEL" ]; then
     ok "Validated linux-surface kernel detected"
