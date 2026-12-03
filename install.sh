@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Surface Pro 7 rear-camera installer
+# LEGACY Surface Pro 7 out-of-tree IPU4P installer
+# Do not use with the newer in-tree intel_ipu6 + IPU4P kernel path.
 #
 # v0.1 target:
 #   Microsoft Surface Pro 7 (without Plus)
@@ -9,10 +10,8 @@
 #   x86_64
 #   kernel 6.19.8-3.surface.fc43.x86_64
 #
-# The default mode targets the exact configuration on which the rear OV8865
-# camera stack was validated. --allow-untested-distro permits deliberate
-# experiments on other distributions/kernel versions while retaining the
-# Surface Pro 7, x86_64, IPU4P, kernel-build-tree and Secure Boot checks.
+# Historical target: Fedora 43 + linux-surface 6.19.8-3.surface.fc43.
+# --allow-untested-distro does NOT bypass the intel_ipu6 safety guard below.
 
 set -euo pipefail
 
@@ -82,8 +81,8 @@ Usage: $0 [--build-only] [--allow-untested-distro]
       Build and verify without installing system files.
 
   --allow-untested-distro
-      Permit deliberate testing outside the known-good Fedora 43/kernel
-      combination. Hardware and safety checks remain enforced.
+      Permit experiments on other legacy-compatible kernels. This never
+      bypasses the intel_ipu6 / mainline-kernel safety guard.
 EOF
             exit 0
             ;;
@@ -228,6 +227,24 @@ install_system_file()
         "$dst"
 }
 
+# Refuse the new mainline architecture before doing anything that can
+# alter the system. The legacy modprobe file blacklists ipu_bridge, which
+# intel_ipu6 needs. This check is deliberately not controlled by an override.
+reject_mainline_ipu6_stack()
+{
+    local device=""
+    local driver=""
+
+    device="$(lspci -Dn 2>/dev/null | awk '$3 == "8086:8a19" { print $1; exit }' || true)"
+    if [[ -n "$device" && -L "/sys/bus/pci/devices/$device/driver" ]]; then
+        driver="$(basename "$(readlink -f "/sys/bus/pci/devices/$device/driver")")"
+    fi
+
+    if [[ "$KVER" == 7.4.* || "$driver" == "intel_ipu6" || -d /sys/module/intel_ipu6 ]]; then
+        die "The in-tree intel_ipu6/IPU4P kernel path is detected (kernel: $KVER, driver: ${driver:-not bound}). This repository is LEGACY and blacklists ipu_bridge, which intel_ipu6 requires. Do not continue here; use the kernel/package path in surface-kit. This refusal cannot be bypassed with --allow-untested-distro."
+    fi
+}
+
 # -------------------------------------------------------------------------
 # Preconditions
 # -------------------------------------------------------------------------
@@ -236,6 +253,8 @@ log "Surface Pro 7 camera installer – preflight"
 
 [[ $EUID -ne 0 ]] \
     || die "Run this installer as your normal desktop user, not with sudo."
+
+reject_mainline_ipu6_stack
 
 [[ -f /etc/os-release ]] \
     || die "/etc/os-release is missing."
