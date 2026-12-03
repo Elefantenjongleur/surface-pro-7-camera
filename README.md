@@ -1,5 +1,8 @@
 # Surface Pro 7 Camera for Linux
 
+> [!WARNING]
+> **LEGACY INSTALLER — DO NOT USE on the new `intel_ipu6` kernel path.** This repository documents the former out-of-tree IPU4P stack for Fedora 43 / kernel 6.19.8-3. It is retained for historical reproduction only. The new in-tree `intel_ipu6` + IPU4P path belongs in [`I232826/surface-kit`](https://github.com/I232826/surface-kit), under `kernel/`. The legacy installer blacklists `ipu_bridge`, which the new driver requires. Its safety guard cannot be bypassed with `--allow-untested-distro`.
+
 Experimental camera support for the rear OV8865 and front OV5693 RGB
 cameras of the Microsoft Surface Pro 7.
 
@@ -246,11 +249,15 @@ The known-good installer configuration is:
     Fedora Workstation 43
     6.19.8-3.surface.fc43.x86_64
 
-The default path refuses untested distribution/kernel combinations.
-With --allow-untested-distro, experienced users can deliberately test
-other combinations. The Surface Pro 7 hardware check, x86_64
-requirement, IPU4P check, matching kernel build tree and Secure Boot
-protection remain enforced.
+This is a **legacy-only** installation path for the out-of-tree
+`intel_ipu4p` driver. It must not be used with the newer in-tree
+`intel_ipu6` architecture. In particular, the legacy modprobe configuration
+blacklists `ipu_bridge`, which is a dependency of the newer stack.
+
+The `--allow-untested-distro` flag only relaxes the historical Fedora/kernel
+version check. It never bypasses the `intel_ipu6`/7.4+ safety guard. On a system
+using the new kernel path, this installer exits before building, installing,
+changing modprobe configuration or enabling services.
 
 External modules are built for the running kernel and their vermagic is
 checked before installation.
