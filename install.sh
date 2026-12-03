@@ -254,6 +254,8 @@ log "Surface Pro 7 camera installer – preflight"
 [[ $EUID -ne 0 ]] \
     || die "Run this installer as your normal desktop user, not with sudo."
 
+reject_mainline_ipu6_stack
+
 [[ -f /etc/os-release ]] \
     || die "/etc/os-release is missing."
 
